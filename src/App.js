@@ -1,98 +1,59 @@
-import { useEffect, useState } from "react";
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import { UserProvider } from "./context/UserContext";
+import RequireAuth from "./RequireAuth";
+import Login from "./Login";
+import Logout from "./Logout";
 import Users from "./Users";
-
-const API = "http://localhost:3001/api/items";
+import Items from "./Items";
+import Profile from "./Profile";
 
 function App() {
-  const [currentView, setCurrentView] = useState("items");
-  const [items, setItems] = useState([]);
-  const [form, setForm] = useState({
-    itemName: "",
-    itemCategory: "",
-    itemPrice: "",
-    status: ""
-  });
-
-  const fetchItems = async () => {
-    const res = await fetch(API);
-    const data = await res.json();
-    setItems(data);
-  };
-
-  useEffect(() => {
-    fetchItems();
-  }, []);
-
-  const submitItem = async () => {
-    await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    setForm({ itemName: "", itemCategory: "", itemPrice: "", status: "" });
-    fetchItems();
-  };
-
-  const deleteItem = async (id) => {
-    await fetch(`${API}/${id}`, { method: "DELETE" });
-    fetchItems();
-  };
-
-  if (currentView === "users") {
-    return (
-      <div>
-        <div style={{ padding: 20, borderBottom: "2px solid #ddd" }}>
-          <button onClick={() => setCurrentView("items")} style={{ marginRight: 10, fontWeight: "bold" }}>
-            Items
-          </button>
-          <button onClick={() => setCurrentView("users")} style={{ fontWeight: "bold", textDecoration: "underline" }}>
-            Users
-          </button>
-        </div>
-        <Users />
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <div style={{ padding: 20, borderBottom: "2px solid #ddd" }}>
-        <button onClick={() => setCurrentView("items")} style={{ marginRight: 10, fontWeight: "bold", textDecoration: "underline" }}>
-          Items
-        </button>
-        <button onClick={() => setCurrentView("users")} style={{ fontWeight: "bold" }}>
-          Users
-        </button>
-      </div>
-      <div style={{ padding: 20 }}>
-        <h2>Item Manager</h2>
+    <UserProvider>
+      <Router>
+        <div className="App">
+          <nav style={{ padding: 20, borderBottom: "1px solid #ddd", marginBottom: 20 }}>
+            <Link to="/items" style={{ marginRight: 15, fontWeight: "bold" }}>Items</Link>
+            <Link to="/users" style={{ marginRight: 15, fontWeight: "bold" }}>Users (Protected)</Link>
+            <Link to="/profile" style={{ marginRight: 15, fontWeight: "bold" }}>Profile</Link>
+            <Link to="/login" style={{ marginRight: 15 }}>Login</Link>
+            <Link to="/logout">Logout</Link>
+          </nav>
 
-        <input placeholder="Name" value={form.itemName}
-          onChange={e => setForm({ ...form, itemName: e.target.value })} />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/logout" element={<Logout />} />
 
-        <input placeholder="Category" value={form.itemCategory}
-          onChange={e => setForm({ ...form, itemCategory: e.target.value })} />
+            {/* Protected Route for Profile */}
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <Profile />
+                </RequireAuth>
+              }
+            />
 
-        <input placeholder="Price" value={form.itemPrice}
-          onChange={e => setForm({ ...form, itemPrice: e.target.value })} />
+            {/* Protected Route for Users */}
+            <Route
+              path="/users"
+              element={
+                <RequireAuth>
+                  <Users />
+                </RequireAuth>
+              }
+            />
 
-        <input placeholder="Status" value={form.status}
-          onChange={e => setForm({ ...form, status: e.target.value })} />
+            {/* Public Route for Items */}
+            <Route path="/items" element={<Items />} />
 
-        <button onClick={submitItem}>Add Item</button>
-
-        <ul>
-          {items.map(item => (
-            <li key={item._id}>
-              {item.itemName} - {item.itemCategory} - {item.itemPrice} - {item.status}
-              <button onClick={() => deleteItem(item._id)}>Delete</button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+            {/* Default redirect to Items or Login */}
+            <Route path="/" element={<Items />} />
+          </Routes>
+        </div>
+      </Router>
+    </UserProvider>
   );
 }
 
 export default App;
-
